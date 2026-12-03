@@ -1,90 +1,5 @@
 [
   {
-    "date": "2026-10-20",
-    "time": "19:33",
-    "action_ticker": "MU",
-    "action_price": null,
-    "scores": {
-      "energy": {
-        "score": 36.7,
-        "color": "Green",
-        "ratings": {
-          "CEG": "C",
-          "VST": "C",
-          "PWR": "B",
-          "GEV": "B",
-          "ETN": "B"
-        }
-      },
-      "compute": {
-        "score": 37.58,
-        "color": "Orange",
-        "ratings": {
-          "NVDA": "C",
-          "AMD": "B",
-          "AVGO": "A",
-          "ASML": "C",
-          "TSM": "B",
-          "ARM": "C",
-          "CDNS": "C"
-        }
-      },
-      "memory": {
-        "score": 56.5,
-        "color": "Red",
-        "ratings": {
-          "MU": "A",
-          "WDC": "B",
-          "AMAT": "B",
-          "LRCX": "B"
-        }
-      },
-      "infra": {
-        "score": 38.63,
-        "color": "Green",
-        "ratings": {
-          "VRT": "B",
-          "ANET": "B",
-          "EQIX": "B",
-          "SMCI": "C",
-          "CSCO": "B",
-          "CIEN": "B"
-        }
-      },
-      "cloud": {
-        "score": 27.66,
-        "color": "Green",
-        "ratings": {
-          "MSFT": "B",
-          "GOOGL": "C",
-          "AMZN": "C",
-          "META": "C"
-        }
-      },
-      "software": {
-        "score": 29.01,
-        "color": "Green",
-        "ratings": {
-          "PLTR": "C",
-          "NOW": "B",
-          "SNOW": "B",
-          "CRM": "C",
-          "DDOG": "B"
-        }
-      },
-      "security": {
-        "score": 34.86,
-        "color": "Green",
-        "ratings": {
-          "CRWD": "B",
-          "PANW": "B",
-          "S": "B",
-          "OKTA": "B"
-        }
-      }
-    }
-  },
-  {
     "date": "2026-10-21",
     "time": "11:03",
     "action_ticker": "",
@@ -2567,6 +2482,92 @@
       },
       "security": {
         "score": 36.86,
+        "color": "Green",
+        "ratings": {
+          "CRWD": "B",
+          "PANW": "B",
+          "S": "B",
+          "OKTA": "B"
+        }
+      }
+    }
+  },
+  {
+    "date": "2026-12-02",
+    "method": "2026-10-yoy-edgar",
+    "time": "06:06",
+    "action_ticker": "VST",
+    "action_price": null,
+    "scores": {
+      "energy": {
+        "score": 51.24,
+        "color": "Orange",
+        "ratings": {
+          "CEG": "A",
+          "VST": "A",
+          "PWR": "B",
+          "GEV": "B",
+          "ETN": "B"
+        }
+      },
+      "compute": {
+        "score": 59.57,
+        "color": "Orange",
+        "ratings": {
+          "NVDA": "A",
+          "AMD": "C",
+          "AVGO": "A",
+          "ASML": "A",
+          "TSM": "B",
+          "ARM": "B",
+          "CDNS": "B"
+        }
+      },
+      "memory": {
+        "score": 55.16,
+        "color": "Orange",
+        "ratings": {
+          "MU": "A",
+          "WDC": "B",
+          "AMAT": "B",
+          "LRCX": "A"
+        }
+      },
+      "infra": {
+        "score": 45.27,
+        "color": "Orange",
+        "ratings": {
+          "VRT": "A",
+          "ANET": "A",
+          "EQIX": "C",
+          "SMCI": "A",
+          "CSCO": "B",
+          "CIEN": "B"
+        }
+      },
+      "cloud": {
+        "score": 35.69,
+        "color": "Green",
+        "ratings": {
+          "MSFT": "B",
+          "GOOGL": "B",
+          "AMZN": "C",
+          "META": "B"
+        }
+      },
+      "software": {
+        "score": 39.06,
+        "color": "Green",
+        "ratings": {
+          "PLTR": "B",
+          "NOW": "B",
+          "SNOW": "B",
+          "CRM": "B",
+          "DDOG": "B"
+        }
+      },
+      "security": {
+        "score": 38.91,
         "color": "Green",
         "ratings": {
           "CRWD": "B",
