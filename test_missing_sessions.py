@@ -115,6 +115,36 @@ def test_what_changed_and_the_track_record_skip_errata_runs():
     print("PASS: What changed compares with the last valid session; an errata run doesn't end a track-record pick")
 
 
+def test_history_keeps_enough_sessions_for_the_heat_trail():
+    """The 90-day heat trail spans about 64 sessions; the file kept 30."""
+    scored = {"memory": {"best": {"score": 57.5, "color": "Orange"}, "all_tickers": []}}
+    days = [D("2026-06-01") + datetime.timedelta(days=i) for i in range(140)]
+    old = [_entry(d.isoformat(), 50.0, "Orange") for d in days if d.weekday() < 5]
+    with tempfile.TemporaryDirectory() as tmp:
+        p = Path(tmp) / "h.json"
+        p.write_text(json.dumps(old))
+        with patch("render.SCORES_HISTORY_FILE", str(p)):
+            render.save_scores_history(scored, D("2026-12-16"))
+        kept = json.loads(p.read_text())
+    assert len(kept) == 70 and kept[-1]["date"] == "2026-12-16", len(kept)
+    print("PASS: the history keeps 70 sessions, enough for the 90-day heat trail")
+
+
+def test_refilled_sessions_are_the_published_ones():
+    """Refilled 2026-12-17: the stored scores equal each session's last valid
+    run. Oct 23 was published under the old method and stays a gap."""
+    from tools.detail_runs import load_runs
+    last = {r["session"]: r for r in load_runs()}
+    hist = {e["date"]: e for e in render.valid_scores_history()}
+    assert "2026-10-23" not in hist, "published under the old method"
+    for s, e in hist.items():
+        if s < "2026-11-18" and s in last:
+            got = {l: (v["score"], v["color"]) for l, v in e["scores"].items()}
+            want = {l: (v["score"], v["color"]) for l, v in last[s]["layers"].items()}
+            assert got == want, (s, got, want)
+    print(f"PASS: {len(hist)} valid sessions stored from {min(hist)}; each equals its last valid run")
+
+
 def test_dated_note_until_the_sessions_leave_the_trail():
     """The note stays while any of the sessions is in the 90-day heat trail."""
     note = render._errata_note_html
@@ -152,6 +182,8 @@ if __name__ == "__main__":
     test_heat_trail_shows_a_gap()
     test_the_stored_history_keeps_its_entries()
     test_what_changed_and_the_track_record_skip_errata_runs()
+    test_history_keeps_enough_sessions_for_the_heat_trail()
+    test_refilled_sessions_are_the_published_ones()
     test_dated_note_until_the_sessions_leave_the_trail()
     test_an_unreadable_errata_file_fails_loudly()
     print("\nAll missing-session tests passed.")

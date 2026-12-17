@@ -46,7 +46,9 @@ SITE_DESCRIPTION = ("RayDar tracks the AI value chain, from power and chips to c
                     "where revenue acceleration meets supply constraints. Updated on weekdays. Not financial advice.")
 OG_IMAGE_ALT     = "RayDar — AI value chain intelligence. Dark radar-style title card."
 AUTHOR_LINKEDIN_URL = "https://www.linkedin.com/in/miika-wires-84055a44/"   # the footer links "LinkedIn" to it
-MAX_HISTORY_DAYS    = 30
+# Sessions kept in scores_history.json: enough for the heat trail's 90 calendar
+# days (about 64 sessions), as in RayDar-DataCenter.
+MAX_HISTORY_DAYS    = 70
 # Dated note on the sessions scored without company revenue (Ray, 2026-12-17;
 # scores_detail_errata.json). Shown until the last of them has left the heat
 # trail's HEAT_TRAIL_DAYS calendar days.
