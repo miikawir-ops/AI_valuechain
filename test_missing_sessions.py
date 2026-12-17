@@ -115,6 +115,19 @@ def test_what_changed_and_the_track_record_skip_errata_runs():
     print("PASS: What changed compares with the last valid session; an errata run doesn't end a track-record pick")
 
 
+def test_dated_note_until_the_sessions_leave_the_trail():
+    """The note stays while any of the sessions is in the 90-day heat trail."""
+    note = render._errata_note_html
+    html = note(D("2026-12-17"))
+    assert "December 7–15, 2026:" in html and "company revenue wasn't measured" in html, html
+    assert "excluded from the history" in html and "December 16" in html, html
+    assert note(D("2027-03-14")) and not note(D("2027-03-15")), "Dec 15 is the trail's first day on Mar 14, gone on Mar 15"
+    assert not note(D("2026-12-15")), "not before the outage ended"
+    from test_regime_label import _render_page
+    assert "{errata_note_html}" in open("render.py", encoding="utf-8").read() and _render_page()
+    print("PASS: the dated note shows until the errata sessions leave the 90-day trail")
+
+
 def test_an_unreadable_errata_file_fails_loudly():
     import errata
     with tempfile.TemporaryDirectory() as tmp:
@@ -139,5 +152,6 @@ if __name__ == "__main__":
     test_heat_trail_shows_a_gap()
     test_the_stored_history_keeps_its_entries()
     test_what_changed_and_the_track_record_skip_errata_runs()
+    test_dated_note_until_the_sessions_leave_the_trail()
     test_an_unreadable_errata_file_fails_loudly()
     print("\nAll missing-session tests passed.")

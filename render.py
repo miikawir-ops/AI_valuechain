@@ -47,6 +47,14 @@ SITE_DESCRIPTION = ("RayDar tracks the AI value chain, from power and chips to c
 OG_IMAGE_ALT     = "RayDar — AI value chain intelligence. Dark radar-style title card."
 AUTHOR_LINKEDIN_URL = "https://www.linkedin.com/in/miika-wires-84055a44/"   # the footer links "LinkedIn" to it
 MAX_HISTORY_DAYS    = 30
+# Dated note on the sessions scored without company revenue (Ray, 2026-12-17;
+# scores_detail_errata.json). Shown until the last of them has left the heat
+# trail's HEAT_TRAIL_DAYS calendar days.
+HEAT_TRAIL_DAYS     = 90
+ERRATA_NOTE_LAST    = "2026-12-15"
+ERRATA_NOTE         = ("a data source change meant company revenue wasn't measured, so the scores, ratings and signals "
+                       "published for these sessions were wrong. They're excluded from the history. December 16 was "
+                       "corrected the next day.")
 # NYSE full-day holidays, as published at nyse.com/markets/hours-calendars
 # (2026-2028, copied from RayDar-DataCenter, read there 2026-12-17). The
 # staleness banner counts trading days with them. Early closes (13:00 ET)
@@ -552,7 +560,7 @@ def _history_js_data(history: list, scored_data: dict) -> str:
     boundary  = max(old_dates) if old_dates else None   # last session under an older method
     today     = datetime.datetime.now().date()
     days_out  = []
-    for i in range(89, -1, -1):
+    for i in range(HEAT_TRAIL_DAYS - 1, -1, -1):
         d     = today - datetime.timedelta(days=i)
         d_str = d.strftime("%Y-%m-%d")
         day_data = {
@@ -908,6 +916,15 @@ def _gaps_html(scored_data: dict, market_data: dict, session_date, fetch_issues:
               f'old after {DATA_GAP_DAYS} days.</div></div>')
 
 
+def _errata_note_html(today) -> str:
+    """The dated errata note, while its last session is in the heat trail."""
+    age = (today - datetime.date.fromisoformat(ERRATA_NOTE_LAST)).days
+    if not 0 < age < HEAT_TRAIL_DAYS:
+        return ""
+    return (f'<div class="fetch-note" style="margin-bottom:8px;color:#5F5E5A">'
+            f'<strong>December 7–15, 2026:</strong> {ERRATA_NOTE}</div>')
+
+
 def method_boundary(history: list):
     """The last session stored under an older METHOD_VERSION (date), or None."""
     old = [e["date"] for e in history if e.get("date") and e.get("method") != METHOD_VERSION]
@@ -972,6 +989,7 @@ def generate_dashboard(scored_data: dict, analysis: str, macro_data: dict, sessi
         method_note_html = (f'<div class="fetch-note" style="margin-bottom:8px;color:#5F5E5A">'
                             f'<strong>Methodology change after the {boundary:%b} {boundary.day} close:</strong> {METHOD_NOTE}</div>')
     now          = datetime.datetime.now()
+    errata_note_html = _errata_note_html(now.date())
     date_str     = now.strftime("%A, %B %d %Y")
     time_str     = now.strftime("%H:%M")
     datetime_str = f"{date_str} · {time_str} UTC"
@@ -1449,6 +1467,7 @@ body{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
   </div>
   <div class="fetch-note" style="margin-bottom:8px;color:#6A7A9A">{fetch_note}</div>
   {method_note_html}
+  {errata_note_html}
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
     <div id="bottleneck-strip" style="display:flex;align-items:center;gap:8px;padding:8px 12px;
          border-radius:6px;background:#F8F8F7;border:0.5px solid #E0DFDC;
