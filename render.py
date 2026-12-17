@@ -47,6 +47,21 @@ SITE_DESCRIPTION = ("RayDar tracks the AI value chain, from power and chips to c
 OG_IMAGE_ALT     = "RayDar — AI value chain intelligence. Dark radar-style title card."
 AUTHOR_LINKEDIN_URL = "https://www.linkedin.com/in/miika-wires-84055a44/"   # the footer links "LinkedIn" to it
 MAX_HISTORY_DAYS    = 30
+# NYSE full-day holidays, as published at nyse.com/markets/hours-calendars
+# (2026-2028, copied from RayDar-DataCenter, read there 2026-12-17). The
+# staleness banner counts trading days with them. Early closes (13:00 ET)
+# aren't listed: the banner then treats the day as closing at 16:00, which
+# only delays it. Extend the list when NYSE publishes 2029;
+# test_stale_banner.py fails once it no longer covers the next calendar year.
+NYSE_HOLIDAYS = (
+    "2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25",
+    "2026-06-19", "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31",
+    "2027-06-18", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24",
+    "2028-01-17", "2028-02-21", "2028-04-14", "2028-05-29", "2028-06-19",
+    "2028-07-04", "2028-09-04", "2028-11-23", "2028-12-25",
+)
+NYSE_HOLIDAYS_THROUGH = 2028
 EARNINGS_BADGE_DAYS = 14   # card shows a ticker's earnings date only this close to the session
 UNMEASURED_NOTE_SHARE = 0.25   # layer card names unmeasured acceleration above this market-cap share
 RADAR_HIGH_GROWTH_PCT = 25     # radar names unmeasured companies with YoY at or above this
@@ -1010,6 +1025,8 @@ def generate_dashboard(scored_data: dict, analysis: str, macro_data: dict, sessi
 *{{box-sizing:border-box;margin:0;padding:0}}
 body{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
       background:#0E1628;color:#1A1A1A;min-height:100vh;padding:0 0 32px}}
+.stale-banner{{background:#FCEBEB;color:#791F1F;border-bottom:2px solid #E24B4A;padding:10px 16px;font-size:13px;line-height:1.45;text-align:center}}
+.stale-banner[hidden]{{display:none}}
 .hero{{background:linear-gradient(135deg,#08081A 0%,#0C1A3A 30%,#1A0830 60%,#0A0818 100%);
        padding:22px 24px 20px;position:relative;overflow:hidden}}
 .hero-laser{{position:absolute;top:0;left:0;right:0;height:3px;
@@ -1345,6 +1362,7 @@ body{{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
 </style>
 </head>
 <body>
+<div class="stale-banner" id="stale-banner" role="alert" hidden></div>
  
 <div class="hero">
   <div class="hero-laser"></div>
@@ -1603,6 +1621,39 @@ const ACTION       = {action_js};
 const HAS_YESTERDAY= {has_yesterday};
 const METHOD_BREAK = {method_break_js};
 const PREV_SESSION = {json.dumps(prev_label)};
+// Staleness banner (from RayDar-DataCenter, ledger R112). Decided in the visitor's browser, not at
+// render time: when runs fail nothing is deployed, so only the browser knows
+// how old the published data has become (DataCenter showed 4 Dec 2026
+// as current from 8 to 16 Dec).
+const DATA_SESSION  = {json.dumps(_date_key(session_date))};
+const NYSE_HOLIDAYS = new Set({json.dumps(list(NYSE_HOLIDAYS))});
+function shiftDay(iso, n) {{ const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }}
+function isTradingDay(iso) {{ const w = new Date(iso + "T12:00:00Z").getUTCDay(); return w !== 0 && w !== 6 && !NYSE_HOLIDAYS.has(iso); }}
+function lastCompletedSession(now) {{
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {{timeZone: "America/New_York", year: "numeric", month: "2-digit",
+    day: "2-digit", hour: "2-digit", hourCycle: "h23"}}).formatToParts(now).map(x => [x.type, x.value]));
+  let iso = `${{p.year}}-${{p.month}}-${{p.day}}`;
+  if (!(isTradingDay(iso) && +p.hour >= 16)) iso = shiftDay(iso, -1);
+  while (!isTradingDay(iso)) iso = shiftDay(iso, -1);
+  return iso;
+}}
+function sessionsBehind(dataIso, now) {{
+  const last = lastCompletedSession(now);
+  let n = 0, d = dataIso;
+  for (let i = 0; d < last && i < 4000; i++) {{ d = shiftDay(d, 1); if (isTradingDay(d)) n++; }}
+  return n;
+}}
+function showStaleBanner(now = new Date()) {{
+  const el = document.getElementById("stale-banner");
+  if (!el || !DATA_SESSION) return;
+  const n = sessionsBehind(DATA_SESSION, now);
+  if (n <= 1) {{ el.hidden = true; return; }}
+  const day = new Date(DATA_SESSION + "T12:00:00Z").toLocaleDateString("en-US",
+    {{weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: "UTC"}});
+  el.innerHTML = `<strong>Out of date:</strong> these scores are from the close of ${{day}}. ` +
+    `${{n}} newer US trading sessions have closed since, and the daily update hasn't published them.`;
+  el.hidden = false;
+}}
 const RADAR        = {radar_js};
 const HISTORY      = {history_js};
 const TRACK_RECORD = {track_js};
@@ -2306,6 +2357,7 @@ function sendPrompt(text) {{
   window.open('https://claude.ai/new?q=' + encodeURIComponent(text), '_blank');
 }}
  
+showStaleBanner();
 buildChain(); buildExpand(); buildHeat(); buildAnalysis();
  
 function buildHeroStatus() {{
