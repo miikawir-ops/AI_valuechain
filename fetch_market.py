@@ -433,6 +433,40 @@ BUY_GRADES = ("Buy", "Strong Buy", "Overweight", "Outperform", "Positive")
 ANALYST_WINDOW_DAYS = 30
 
 
+# Revenue rows in quarterly_financials, in order of preference. Yahoo stopped
+# filling Total Revenue for every company around 2026-12-08 (yfinance issues
+# #3083, #3095) while Operating Revenue stayed (DataCenter bbf43d6, R111).
+# Total Revenue stays first, so it's used again if Yahoo restores it.
+TOTAL_REVENUE_LABELS  = ("Total Revenue", "Revenue")
+REVENUE_IDENTITY_TOL  = 0.001   # Operating Revenue vs Gross Profit + Cost Of Revenue
+
+
+def revenue_row(financials, ticker: str = ""):
+    """Total revenue per quarter from quarterly_financials, or None.
+
+    Operating Revenue stands in for a missing Total Revenue only where it is
+    Gross Profit + Cost Of Revenue. For 33 of the 35 companies it is, in every
+    quarter (2026-12-17); VST's leaves out hedging revenue and META's its other
+    revenue (off by up to 11.3% and 1.7%), and for both the sum is the total
+    filed with the SEC. Then the sum is used, for every quarter, so one
+    series never mixes two definitions."""
+    if financials is None or financials.empty:
+        return None
+    for label in TOTAL_REVENUE_LABELS:
+        if label in financials.index:
+            return financials.loc[label]
+    if "Operating Revenue" not in financials.index:
+        return None
+    op = financials.loc["Operating Revenue"]
+    if "Gross Profit" in financials.index and "Cost Of Revenue" in financials.index:
+        total = financials.loc["Gross Profit"] + financials.loc["Cost Of Revenue"]
+        both  = [(float(op[c]), float(total[c])) for c in op.index if pd.notna(op[c]) and pd.notna(total[c]) and total[c]]
+        if any(abs(o / t - 1) > REVENUE_IDENTITY_TOL for o, t in both):
+            log.info(f"  {ticker}: Operating Revenue isn't total revenue; using Gross Profit + Cost Of Revenue")
+            return total
+    return op
+
+
 def merged_revenue(ticker: str, yf_revenue: dict) -> tuple:
     """({quarter_end: revenue}, source). EDGAR fills the quarters yfinance
     lacks (older ones for acceleration, and a newest one yfinance leaves
@@ -575,29 +609,20 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
         try:
             financials = t.quarterly_financials
             if financials is not None and not financials.empty:
-                rev_row = None
-                for label in ["Total Revenue", "Revenue"]:
-                    if label in financials.index:
-                        rev_row = financials.loc[label]
-                        break
+                rev_row = revenue_row(financials, ticker)
                 if rev_row is not None:
                     yf_rev = {pd.Timestamp(k).date(): float(v) for k, v in rev_row.dropna().items()}
                     revenue, revenue_source = merged_revenue(ticker, yf_rev)
                     growth_curr, growth_prev, growth_quarter = quarterly_yoy(revenue)
  
                 gm_row   = None
-                rev_row2 = None
                 for label in ["Gross Profit", "GrossProfit"]:
                     if label in financials.index:
                         gm_row = financials.loc[label]
                         break
-                for label in ["Total Revenue", "Revenue"]:
-                    if label in financials.index:
-                        rev_row2 = financials.loc[label]
-                        break
-                if gm_row is not None and rev_row2 is not None:
+                if gm_row is not None and rev_row is not None:
                     gm_cols  = gm_row.dropna()
-                    rev_cols = rev_row2.dropna()
+                    rev_cols = rev_row.dropna()
                     if len(gm_cols) >= 2 and len(rev_cols) >= 2:
                         gm_c = gm_cols.iloc[0] / rev_cols.iloc[0] if rev_cols.iloc[0] else 0
                         gm_p = gm_cols.iloc[1] / rev_cols.iloc[1] if rev_cols.iloc[1] else 0
@@ -608,14 +633,12 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
         if growth_curr is None:
             try:
                 if financials is not None and not financials.empty:
-                    for label in ["Total Revenue", "Revenue"]:
-                        if label in financials.index:
-                            rev_row = financials.loc[label]
-                            rev_vals = [v for v in rev_row.values
-                                        if v is not None and str(v) != "nan" and v == v]
-                            if rev_vals:
-                                revenue_quarterly = float(rev_vals[0])
-                            break
+                    rev_row = revenue_row(financials, ticker)
+                    if rev_row is not None:
+                        rev_vals = [v for v in rev_row.values
+                                    if v is not None and str(v) != "nan" and v == v]
+                        if rev_vals:
+                            revenue_quarterly = float(rev_vals[0])
             except Exception:
                 revenue_quarterly = 0
             growth_curr = info.get("revenueGrowth")

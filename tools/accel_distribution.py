@@ -17,7 +17,7 @@ logging.disable(logging.CRITICAL)
 
 import yfinance as yf
 import edgar
-from fetch_market import AI_CHAIN_LAYERS
+from fetch_market import AI_CHAIN_LAYERS, revenue_row
 
 since = datetime.date.fromisoformat(sys.argv[1]) if len(sys.argv) > 1 else datetime.date(2021, 7, 1)
 thresholds = [float(x) for x in sys.argv[2:]] or [5, 20, 40, 60]
@@ -25,7 +25,7 @@ thresholds = [float(x) for x in sys.argv[2:]] or [5, 20, 40, 60]
 rows = []
 for layer, cfg in AI_CHAIN_LAYERS.items():
     for tk in cfg["tickers"]:
-        yr = yf.Ticker(tk).quarterly_financials.loc["Total Revenue"]
+        yr = revenue_row(yf.Ticker(tk).quarterly_financials, tk)
         yq = {k.date(): float(v) for k, v in yr.items() if v == v}
         s, _ = edgar.quarterly_revenue(tk, yq)
         if not s:

@@ -29,7 +29,7 @@ logging.disable(logging.CRITICAL)
 
 import yfinance as yf
 import edgar
-from fetch_market import AI_CHAIN_LAYERS
+from fetch_market import AI_CHAIN_LAYERS, revenue_row
 from score_engine import ScoreEngine
 
 C = float(sys.argv[1]) if len(sys.argv) > 1 else 50.0
@@ -63,7 +63,7 @@ for lid, cfg in AI_CHAIN_LAYERS.items():
     per_q = {}
     for tk in cfg["tickers"]:
         try:
-            yr = yf.Ticker(tk).quarterly_financials.loc["Total Revenue"]
+            yr = revenue_row(yf.Ticker(tk).quarterly_financials, tk)
             yq = {k.date(): float(v) for k, v in yr.items() if v == v}
         except Exception:
             yq = {}

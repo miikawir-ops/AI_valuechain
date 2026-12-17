@@ -29,13 +29,15 @@ def _hist():
     return pd.DataFrame({"Close": [100.0 + i for i in range(n)], "Volume": [1_000_000.0] * n}, index=dates)
 
 
-def _fetch(revenue: dict, _edgar: bool = False, **info):
+def _fetch(revenue: dict, _edgar: bool = False, _label: str = "Total Revenue", _extra: dict = None, **info):
     """revenue: {quarter_end: value in $bn}, newest first, as yfinance orders it.
     EDGAR is switched off (no network) unless _edgar=True, for tests that
-    patch edgar._get themselves."""
+    patch edgar._get themselves. _label names the revenue row; _extra adds
+    other rows {label: {quarter_end: value}}."""
     mock = _mock_ticker(_hist(), **info)
+    rows = {_label: revenue, **(_extra or {})}
     mock.quarterly_financials = pd.DataFrame(
-        {pd.Timestamp(k): [v * 1e9] for k, v in revenue.items()}, index=["Total Revenue"])
+        {pd.Timestamp(k): [rows[r][k] * 1e9 for r in rows] for k in revenue}, index=list(rows))
     with patch("fetch_market.yf.Ticker", return_value=mock):
         if _edgar:
             return fetch_market.fetch_ticker_data("TST", headlines=[], layer_keywords=["x"], layer_tickers=["TST"])
@@ -65,6 +67,49 @@ def test_six_quarters_measure_acceleration():
     assert math.isclose(r["growth_curr"], 0.5, abs_tol=1e-4), r["growth_curr"]
     assert math.isclose(r["growth_prev"], 0.3, abs_tol=1e-4), r["growth_prev"]
     print("PASS: 6 quarters give YoY for the latest two quarters (+50%, +30%)")
+
+
+SIX = {"2026-06-30": 15.0, "2026-03-31": 13.0, "2025-12-31": 12.0,
+       "2025-09-30": 11.0, "2025-06-30": 10.0, "2025-03-31": 10.0}
+
+
+def test_operating_revenue_is_read_when_total_revenue_is_gone():
+    """Yahoo stopped filling Total Revenue for every company around
+    2026-12-08 (yfinance #3083, #3095) and kept Operating Revenue: 14 runs
+    scored all 35 companies with acceleration unmeasured."""
+    half = {k: v / 2 for k, v in SIX.items()}
+    r = _fetch(SIX, _label="Operating Revenue", _extra={"Gross Profit": half, "Cost Of Revenue": half})
+    assert r["growth_curr"] is not None and math.isclose(r["growth_curr"], 0.5, abs_tol=1e-4), r["growth_curr"]
+    assert r["growth_prev"] is not None and math.isclose(r["growth_prev"], 0.3, abs_tol=1e-4), r["growth_prev"]
+    assert r["growth_quarter"] == "2026-06-30", r["growth_quarter"]
+    both = _fetch(SIX, _extra={"Operating Revenue": {k: 1.0 for k in SIX}})   # flat: YoY 0 if read
+    assert math.isclose(both["growth_curr"], 0.5, abs_tol=1e-4), "Total Revenue is preferred when both exist"
+    print("PASS: Operating Revenue is read when Total Revenue is gone; Total Revenue is still preferred")
+
+
+def test_operating_revenue_that_is_not_total_revenue_is_replaced():
+    """VST's Operating Revenue leaves out hedging revenue (Q3 2026: 5,992 vs
+    6,347 filed) and META's its other revenue; for both, Gross Profit + Cost
+    Of Revenue is the total filed with the SEC in every quarter. VST's real
+    quarters ($bn): the YoY must be the filed +27.7%, not +25.4%."""
+    op = {"2026-09-30": 5.992, "2026-06-30": 4.401, "2026-03-31": 5.001, "2025-12-31": 4.957, "2025-09-30": 4.778}
+    total = {"2026-09-30": 6.347, "2026-06-30": 4.017, "2026-03-31": 5.640, "2025-12-31": 4.584, "2025-09-30": 4.971}
+    gp = {k: v * 0.4 for k, v in total.items()}
+    r = _fetch(op, _label="Operating Revenue", _extra={"Gross Profit": gp, "Cost Of Revenue": {k: total[k] - gp[k] for k in total}})
+    assert r["growth_curr"] is not None and math.isclose(r["growth_curr"], 0.2768, abs_tol=1e-4), \
+        f"growth_curr {r['growth_curr']}, want the filed +27.68%"
+    assert r["gm_delta"] == 0.0, f"gross margin must use the same revenue: {r['gm_delta']}"
+    print("PASS: an Operating Revenue that isn't Gross Profit + Cost Of Revenue is replaced by that sum (VST +27.7%)")
+
+
+def test_radar_reads_the_same_revenue_row():
+    import next_nvidia
+    mock = _mock_ticker(_hist())
+    mock.quarterly_financials = pd.DataFrame({pd.Timestamp(k): [v * 1e9] for k, v in SIX.items()}, index=["Operating Revenue"])
+    with patch("next_nvidia.yf.Ticker", return_value=mock), patch("edgar.quarterly_revenue", return_value=(None, "off")):
+        r = next_nvidia.fetch_multi_quarter_data("TST")
+    assert r["growth_quarters"] == [50.0, 30.0], r["growth_quarters"]
+    print("PASS: the radar reads the same revenue row as the dashboard")
 
 
 def test_growth_history_persists_and_fills_unmeasured_acceleration():
@@ -112,5 +157,8 @@ if __name__ == "__main__":
     test_growth_history_keeps_one_entry_per_quarter_across_source_dates()
     test_growth_is_date_matched_yoy_not_two_quarters_back()
     test_six_quarters_measure_acceleration()
+    test_operating_revenue_is_read_when_total_revenue_is_gone()
+    test_operating_revenue_that_is_not_total_revenue_is_replaced()
+    test_radar_reads_the_same_revenue_row()
     test_growth_history_persists_and_fills_unmeasured_acceleration()
     print("\nAll revenue-growth tests passed.")

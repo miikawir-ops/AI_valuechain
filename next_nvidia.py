@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-from fetch_market import session_bars, merged_revenue, yoy_series
+from fetch_market import session_bars, merged_revenue, revenue_row, yoy_series
 
 log = logging.getLogger(__name__)
 
@@ -129,9 +129,7 @@ def fetch_multi_quarter_data(ticker: str, session: datetime.date = None) -> dict
         # annualized or TTM stand-ins: what can't be measured is missing.
         growth_quarters, growth_quarter, revenue_source = [], None, "none"
         try:
-            fin = t.quarterly_financials
-            rev_row = next((fin.loc[l] for l in ("Total Revenue", "Revenue")
-                            if fin is not None and not fin.empty and l in fin.index), None)
+            rev_row = revenue_row(t.quarterly_financials, ticker)
             if rev_row is not None:
                 yf_rev = {pd.Timestamp(k).date(): float(v) for k, v in rev_row.dropna().items()}
                 revenue, revenue_source = merged_revenue(ticker, yf_rev)
