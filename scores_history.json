@@ -2496,68 +2496,68 @@
   {
     "date": "2026-12-16",
     "method": "2026-10-yoy-edgar",
-    "time": "12:16",
-    "action_ticker": "",
+    "time": "18:05",
+    "action_ticker": "CEG",
     "action_price": null,
     "scores": {
       "energy": {
-        "score": 37.91,
+        "score": 49.22,
         "color": "Orange",
         "ratings": {
-          "CEG": "B",
-          "VST": "B",
+          "CEG": "A",
+          "VST": "A",
           "PWR": "B",
           "GEV": "B",
           "ETN": "B"
         }
       },
       "compute": {
-        "score": 42.8,
+        "score": 48.5,
         "color": "Orange",
         "ratings": {
           "NVDA": "B",
-          "AMD": "B",
+          "AMD": "C",
           "AVGO": "B",
-          "ASML": "B",
+          "ASML": "A",
           "TSM": "B",
           "ARM": "B",
           "CDNS": "B"
         }
       },
       "memory": {
-        "score": 36.48,
+        "score": 57.53,
         "color": "Orange",
         "ratings": {
-          "MU": "B",
-          "WDC": "C",
-          "AMAT": "B",
-          "LRCX": "B"
+          "MU": "A",
+          "WDC": "B",
+          "AMAT": "A",
+          "LRCX": "A"
         }
       },
       "infra": {
-        "score": 34.59,
-        "color": "Green",
+        "score": 45.0,
+        "color": "Orange",
         "ratings": {
-          "VRT": "B",
-          "ANET": "B",
-          "EQIX": "B",
-          "SMCI": "B",
-          "CSCO": "C",
+          "VRT": "A",
+          "ANET": "A",
+          "EQIX": "C",
+          "SMCI": "A",
+          "CSCO": "B",
           "CIEN": "B"
         }
       },
       "cloud": {
-        "score": 36.26,
+        "score": 36.78,
         "color": "Green",
         "ratings": {
           "MSFT": "B",
           "GOOGL": "B",
-          "AMZN": "B",
+          "AMZN": "C",
           "META": "B"
         }
       },
       "software": {
-        "score": 35.31,
+        "score": 38.98,
         "color": "Green",
         "ratings": {
           "PLTR": "B",
@@ -2568,7 +2568,7 @@
         }
       },
       "security": {
-        "score": 35.62,
+        "score": 38.47,
         "color": "Green",
         "ratings": {
           "CRWD": "B",
