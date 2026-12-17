@@ -116,11 +116,22 @@ def test_data_gaps_use_readable_names():
     print("PASS: Data gaps names every field the fetch can miss in plain words")
 
 
+def test_heat_trail_fits_a_phone():
+    """30 and 90 days widened the page on phones (133 and 433 px at 360 px)."""
+    page = _render_page()
+    assert 'const cellMin = days<=7?"32px":"0px";' in page, "30 and 90 days need cells that can shrink"
+    assert 'g.classList.toggle("heat-grid--dense", days > 7);' in page
+    phone = page[page.index("@media(max-width:768px)"):]
+    assert ".heat-grid--dense{gap:1px}" in phone and page.count(".heat-grid--dense{") == 1, "1 px gaps on phones only"
+    print("PASS: the 30- and 90-day heat trail shrinks to fit; 1 px gaps on phones only")
+
+
 if __name__ == "__main__":
     import logging
     logging.disable(logging.CRITICAL)
     test_hedge_mark_chip_and_footer_link()
     test_data_gaps_use_readable_names()
+    test_heat_trail_fits_a_phone()
     test_layer_card_says_revenue_acceleration_not_momentum()
     test_b_fallback_forecast_is_neutral_not_stable()
     test_a_and_upgrade_wording_use_the_company_colour()
