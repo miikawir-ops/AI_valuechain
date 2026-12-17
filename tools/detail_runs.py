@@ -24,8 +24,9 @@ def errata_run_ids(path: str = ERRATA) -> set:
     return {r["run_utc"] for r in json.loads(p.read_text(encoding="utf-8"))["runs"]}
 
 
-def load_runs(path: str = DETAIL, errata_path: str = ERRATA) -> list:
-    bad = errata_run_ids(errata_path)
+def load_runs(path: str = DETAIL, errata_path: str = ERRATA, include_errata: bool = False) -> list:
+    """include_errata: only for what the errata don't touch, e.g. start times (tools/run_times.py)."""
+    bad = set() if include_errata else errata_run_ids(errata_path)
     runs = []
     for line in open(path, encoding="utf-8"):
         if line.strip():

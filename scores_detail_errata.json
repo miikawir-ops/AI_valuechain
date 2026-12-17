@@ -1,5 +1,14 @@
 {
-  "about": "Runs in scores_detail.jsonl whose data is wrong. scores_detail.jsonl is append-only and never edited; analyses exclude these runs (tools/detail_runs.py). Each was replaced by a later run of the same session before any other session's run read it, so the track record, What changed and colour confirmation (each session's last run) never used them.",
+  "about": "Runs in scores_detail.jsonl whose data is wrong. scores_detail.jsonl is append-only and never edited; analyses exclude these runs (tools/detail_runs.py). The first five (Oct-Nov 2026) were each replaced by a later run of the same session before any other session's run read it. The fourteen of 2026-12-08 to 12-17 were not, except session 2026-12-16 (corrected by the 2026-12-17T18:05:29Z run): the sessions left without a valid run are in missing_sessions, and the pipeline treats them as missing.",
+  "missing_sessions": {
+    "2026-12-07": "company revenue wasn't measured",
+    "2026-12-08": "company revenue wasn't measured",
+    "2026-12-09": "company revenue wasn't measured",
+    "2026-12-10": "company revenue wasn't measured",
+    "2026-12-11": "company revenue wasn't measured",
+    "2026-12-14": "company revenue wasn't measured",
+    "2026-12-15": "company revenue wasn't measured"
+  },
   "runs": [
     {"run_utc": "2026-10-29T00:07:51Z", "session": "2026-10-28", "prices_from_session": "2026-10-27",
      "reason": "Yahoo's empty-bar window: the session's bars were empty for every ticker, dropping them published the previous session's prices under this session (all 35 companies). Fixed in 253d12c."},
@@ -10,6 +19,34 @@
     {"run_utc": "2026-11-12T01:58:30Z", "session": "2026-11-11", "prices_from_session": "2026-11-10",
      "reason": "Yahoo's empty-bar window: the session's bars were empty for every ticker, dropping them published the previous session's prices under this session (all 35 companies). Fixed in 253d12c."},
     {"run_utc": "2026-11-13T01:17:57Z", "session": "2026-11-12", "prices_from_session": "2026-11-11",
-     "reason": "Yahoo's empty-bar window: the session's bars were empty for every ticker, dropping them published the previous session's prices under this session (all 35 companies). Fixed in 253d12c."}
+     "reason": "Yahoo's empty-bar window: the session's bars were empty for every ticker, dropping them published the previous session's prices under this session (all 35 companies). Fixed in 253d12c."},
+    {"run_utc": "2026-12-08T05:57:48Z", "session": "2026-12-07",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-08T17:35:04Z", "session": "2026-12-07",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-09T03:08:49Z", "session": "2026-12-08",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-09T19:53:31Z", "session": "2026-12-08",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-10T07:18:02Z", "session": "2026-12-09",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-10T21:53:15Z", "session": "2026-12-10",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-11T08:49:54Z", "session": "2026-12-10",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-11T22:47:02Z", "session": "2026-12-11",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-12T09:02:59Z", "session": "2026-12-11",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-15T00:18:08Z", "session": "2026-12-14",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-15T13:39:15Z", "session": "2026-12-14",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-16T16:42:22Z", "session": "2026-12-15",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-16T23:42:57Z", "session": "2026-12-16",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."},
+    {"run_utc": "2026-12-17T12:16:54Z", "session": "2026-12-16",
+     "reason": "Yahoo stopped filling Total Revenue, so no company had quarterly revenue: acceleration unmeasured and margin change 0.0 for all 35, which made scores, ratings and the signal wrong. Fixed in 898c989."}
   ]
 }

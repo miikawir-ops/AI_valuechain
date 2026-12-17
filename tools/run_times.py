@@ -1,5 +1,6 @@
 """tools/run_times.py — when the pipeline actually ran, from run_utc in
-scores_detail.jsonl (errata runs excluded), grouped by which run it was:
+scores_detail.jsonl (errata runs included: their data is wrong, not their
+start time), grouped by which run it was:
 the morning cron (06:00 UTC), the evening cron (18:00 UTC since 2026-11-18;
 20:30 before) or a push/dispatch. GitHub starts scheduled runs hours late,
 so the January review re-checks the cron times against these real starts
@@ -36,7 +37,7 @@ def slot(t: datetime.datetime):
 
 
 groups = {}
-for r in load_runs():
+for r in load_runs(include_errata=True):
     t = datetime.datetime.strptime(r["run_utc"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
     name, delay = slot(t)
     groups.setdefault(name, []).append((r["run_utc"], r["session"], delay))
