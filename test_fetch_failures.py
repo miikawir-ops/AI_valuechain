@@ -110,7 +110,7 @@ def _pipeline(fail):
             return None
         return {"ticker": ticker, "price": 1.0, "price_30d_return": 0.01, "_session_bar": True, "data_missing": []}
     with patch("fetch_market.fetch_all_headlines", return_value=([], set(), [])), \
-         patch("fetch_market.apply_growth_history"), \
+         patch("fetch_market.apply_growth_history"), patch("fetch_market.check_fields"), \
          patch("fetch_market.fetch_ticker_data", side_effect=fetch):
         return fetch_market.run_pipeline(session=SESSION)
 
@@ -198,7 +198,7 @@ def test_d_every_feed_failing_fails_the_run():
     import fetch_market
     tickers = [t for layer in fetch_market.AI_CHAIN_LAYERS.values() for t in layer["tickers"]]
     with patch("fetch_market.fetch_all_headlines", return_value=([], set(tickers), list(fetch_market.GENERIC_FEEDS))), \
-         patch("fetch_market.apply_growth_history"), \
+         patch("fetch_market.apply_growth_history"), patch("fetch_market.check_fields"), \
          patch("fetch_market.fetch_ticker_data", side_effect=lambda t, *a, **k: {"ticker": t, "_session_bar": True}):
         try:
             fetch_market.run_pipeline(session=SESSION)

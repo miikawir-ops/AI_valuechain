@@ -221,12 +221,14 @@ def stage_fetch(session: datetime.date = None) -> tuple[dict, dict]:
     to return empty data, which published a page with no layers under the
     session's date and overwrote that session's stored entry (2026-11-17)."""
     log.info("[1/4] Fetching market data...")
-    from fetch_market import run_pipeline, fetch_macro
+    from fetch_market import run_pipeline, fetch_macro, SchemaError
     market_data = run_pipeline("portfolio.json", session=session)
     # A macro failure keeps the company data: each macro input is missing and
     # named (regime "Unknown", no dampening), never a made-up value.
     try:
         macro_data = fetch_macro(session=session)
+    except SchemaError:
+        raise           # a data-format change fails the run; an outage doesn't
     except Exception as e:
         log.error(f"  Macro fetch failed: {e} — every macro input missing this run")
         macro_data = {**MACRO_DEFAULTS, "data_missing": list(MACRO_DEFAULTS["data_missing"])}

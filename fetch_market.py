@@ -66,6 +66,55 @@ class FetchFailureError(RuntimeError):
     """More than half the companies' fetches failed this run."""
 
 
+# ── Data-format checks (ported from RayDar-DataCenter, ledger R44) ───────────
+# A field missing for one company is a data gap (None + data_missing). A field
+# missing for EVERY company, or a column missing from the daily bars, means
+# yfinance's data format changed; scoring on without it quietly turns it into
+# a 0 or a gap everywhere, so the run fails instead. Without this check, 14
+# runs from 2026-12-08 to 12-17 published all 35 companies without revenue
+# acceleration after Yahoo stopped filling Total Revenue.
+
+class SchemaError(RuntimeError):
+    """A column or field the pipeline reads is missing from yfinance's data."""
+
+
+TICKER_BAR_COLUMNS = ("Close", "Volume")
+INDEX_BAR_COLUMNS  = ("Close",)
+
+# Per-company fields the pipeline reads; each must be present for at least
+# one company in a run.
+EXPECTED_FIELDS = (
+    "info.marketCap",
+    "info.grossMargins",
+    "info.shortPercentOfFloat",
+    "quarterly_financials.Total Revenue|Revenue|Operating Revenue",
+    "quarterly_financials.Gross Profit|GrossProfit",
+    "quarterly_cashflow.Capital Expenditure|CapitalExpenditure",
+    "quarterly_cashflow.Operating Cash Flow|OperatingCashFlow",
+    "upgrades_downgrades.ToGrade",
+)
+
+
+def require_columns(hist, columns, label):
+    """`hist`; raises SchemaError if non-empty daily bars lack a column the pipeline reads."""
+    if hist is not None and not hist.empty:
+        absent = [c for c in columns if c not in hist.columns]
+        if absent:
+            raise SchemaError(f"{label}: daily bars have no {absent} column — yfinance data format "
+                              "changed? Failing the run rather than scoring without it")
+    return hist
+
+
+def check_fields(tickers: list):
+    """Raise SchemaError if an expected field is missing for every company fetched."""
+    if not tickers:
+        return          # nothing fetched at all: FetchFailureError's case
+    for field in EXPECTED_FIELDS:
+        if not any(field in t.get("_fields_seen", ()) for t in tickers):
+            raise SchemaError(f"{field} is missing for all {len(tickers)} companies — yfinance data "
+                              "format changed? Failing the run rather than scoring without it")
+
+
 # What failed in the last run_pipeline() call, reset at its start: shown in
 # the page's Data gaps and stored in scores_detail, never left silent.
 # failed_companies: {layer_id: [ticker]} (fetch raised; not in the layer score);
@@ -537,10 +586,13 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
         gross_margin = info.get("grossMargins")
  
         data_missing: list = []
+        seen = {f"info.{k}" for k in ("marketCap", "grossMargins", "shortPercentOfFloat")
+                if info.get(k) is not None}   # expected fields present for this company (check_fields)
 
         # Cut at the run's session; without a bar for it every price value
         # is missing, not the session before under this session's date.
-        hist, has_session = session_bars(t.history(period="6mo"), session, label=ticker)
+        bars = require_columns(t.history(period="6mo"), TICKER_BAR_COLUMNS, ticker)
+        hist, has_session = session_bars(bars, session, label=ticker)
         if not has_session and hist is not None:
             hist = hist.iloc[0:0]
 
@@ -610,7 +662,8 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
             financials = t.quarterly_financials
             if financials is not None and not financials.empty:
                 rev_row = revenue_row(financials, ticker)
-                if rev_row is not None:
+                if rev_row is not None and rev_row.notna().any():
+                    seen.add("quarterly_financials.Total Revenue|Revenue|Operating Revenue")
                     yf_rev = {pd.Timestamp(k).date(): float(v) for k, v in rev_row.dropna().items()}
                     revenue, revenue_source = merged_revenue(ticker, yf_rev)
                     growth_curr, growth_prev, growth_quarter = quarterly_yoy(revenue)
@@ -619,6 +672,7 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
                 for label in ["Gross Profit", "GrossProfit"]:
                     if label in financials.index:
                         gm_row = financials.loc[label]
+                        seen.add("quarterly_financials.Gross Profit|GrossProfit")
                         break
                 if gm_row is not None and rev_row is not None:
                     gm_cols  = gm_row.dropna()
@@ -661,6 +715,8 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
         analyst_upgrades = None
         try:
             ud = t.upgrades_downgrades
+            if ud is not None and "ToGrade" in ud.columns:
+                seen.add("upgrades_downgrades.ToGrade")
             if ud is not None and "ToGrade" in ud.columns and not ud.empty:
                 upto    = session or (hist.index[-1].date() if not hist.empty else datetime.date.today())
                 dates   = pd.Index([ts.date() for ts in ud.index])
@@ -706,10 +762,12 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
                 for label in ["Capital Expenditure", "CapitalExpenditure"]:
                     if label in cf.index:
                         capex_row = cf.loc[label]
+                        seen.add("quarterly_cashflow.Capital Expenditure|CapitalExpenditure")
                         break
                 for label in ["Operating Cash Flow", "OperatingCashFlow"]:
                     if label in cf.index:
                         ocf_row = cf.loc[label]
+                        seen.add("quarterly_cashflow.Operating Cash Flow|OperatingCashFlow")
                         break
                 if capex_row is not None and ocf_row is not None:
                     capex_val = abs(capex_row.dropna().iloc[0]) if not capex_row.dropna().empty else 0
@@ -766,8 +824,11 @@ def fetch_ticker_data(ticker: str, headlines: list, layer_keywords: list,
             "data_age_note":     "Quarterly financials are the latest reported quarter and can be several months old",
             "data_missing":      data_missing,
             "_session_bar":      has_session,
+            "_fields_seen":      sorted(seen),
         }
  
+    except SchemaError:
+        raise           # a data-format change fails the run
     except Exception as e:
         log.warning(f"  {ticker}: fetch failed — {e}")
         return None
@@ -832,38 +893,51 @@ def fetch_macro(session: datetime.date = None) -> dict:
     try:
         # Last completed session's close, not the live quote — the same
         # session every other daily series is scored on.
-        vix, ok = session_bars(yf.Ticker("^VIX").history(period="5d"), session, label="^VIX")
+        vix, ok = session_bars(require_columns(yf.Ticker("^VIX").history(period="5d"), INDEX_BAR_COLUMNS, "^VIX"),
+                               session, label="^VIX")
         if ok:
             result["vix"] = round(float(vix["Close"].iloc[-1]), 2)
+    except SchemaError:
+        raise
     except Exception as e:
         log.warning(f"  VIX fetch error: {e}")
 
     try:
-        tnx, ok = session_bars(yf.Ticker("^TNX").history(period="35d"), session, label="^TNX")
+        tnx, ok = session_bars(require_columns(yf.Ticker("^TNX").history(period="35d"), INDEX_BAR_COLUMNS, "^TNX"),
+                               session, label="^TNX")
         if ok and len(tnx) >= 21:
             result["yield_10y_change"] = round(
                 (tnx["Close"].iloc[-1] - tnx["Close"].iloc[-21]) * 100, 2
             )
+    except SchemaError:
+        raise
     except Exception as e:
         log.warning(f"  10Y yield fetch error: {e}")
 
     try:
-        nasdaq, nq_ok = session_bars(yf.Ticker("^IXIC").history(period="25d"), session, label="^IXIC")
-        spx, spx_ok   = session_bars(yf.Ticker("^GSPC").history(period="25d"), session, label="^GSPC")
+        nasdaq, nq_ok = session_bars(require_columns(yf.Ticker("^IXIC").history(period="25d"), INDEX_BAR_COLUMNS, "^IXIC"),
+                                     session, label="^IXIC")
+        spx, spx_ok   = session_bars(require_columns(yf.Ticker("^GSPC").history(period="25d"), INDEX_BAR_COLUMNS, "^GSPC"),
+                                     session, label="^GSPC")
         if nq_ok and spx_ok and len(nasdaq) >= 20 and len(spx) >= 20:
             nasdaq_ret = nasdaq["Close"].iloc[-1] / nasdaq["Close"].iloc[-20] - 1
             spx_ret    = spx["Close"].iloc[-1]    / spx["Close"].iloc[-20]    - 1
             result["nasdaq_vs_spx_20d"] = round(nasdaq_ret - spx_ret, 4)
+    except SchemaError:
+        raise
     except Exception as e:
         log.warning(f"  Nasdaq/SPX fetch error: {e}")
 
     # NASDAQ over the same 21 closes as each company's price_30d_return —
     # the benchmark for the price-revenue divergence flag. Not a regime input.
     try:
-        nq, ok = session_bars(yf.Ticker("^IXIC").history(period="45d"), session, label="^IXIC")
+        nq, ok = session_bars(require_columns(yf.Ticker("^IXIC").history(period="45d"), INDEX_BAR_COLUMNS, "^IXIC"),
+                              session, label="^IXIC")
         nq = nq["Close"].dropna() if ok else []
         if len(nq) >= 21 and nq.iloc[-21]:
             result["nasdaq_30d_return"] = round(float(nq.iloc[-1] / nq.iloc[-21] - 1), 4)
+    except SchemaError:
+        raise
     except Exception as e:
         log.warning(f"  Nasdaq 30d fetch error: {e}")
 
@@ -968,8 +1042,10 @@ def run_pipeline(portfolio_file: str = "portfolio.json", session: datetime.date 
         raise SessionDataError(f"{len(no_bar)} of {len(fetched)} companies have no bar for session {session} "
                                f"({', '.join(no_bar)}): Yahoo hasn't got the session's bars yet. Failing the "
                                "run rather than publishing without prices or under the wrong date")
+    check_fields(fetched)      # before anything is stored
     for t in fetched:
         t.pop("_session_bar", None)
+        t.pop("_fields_seen", None)
     apply_growth_history(results)
     return results
  
