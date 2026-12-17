@@ -102,6 +102,28 @@ def test_operating_revenue_that_is_not_total_revenue_is_replaced():
     print("PASS: an Operating Revenue that isn't Gross Profit + Cost Of Revenue is replaced by that sum (VST +27.7%)")
 
 
+def test_margin_change_compares_adjacent_quarters_only():
+    """Yahoo intermittently leaves out ETN's 2026-06-30 quarter: the old code
+    then compared September with March (-0.0089 instead of +0.0124). A missing
+    middle quarter leaves gm_delta missing; gross profit is divided by the
+    same quarter's revenue (RayDar-DataCenter eb15275, R112)."""
+    rev = {"2026-09-30": 8.947, "2026-03-31": 7.451, "2025-12-31": 7.055, "2025-09-30": 6.988}
+    gp  = {"2026-09-30": 3.105, "2026-03-31": 2.652, "2025-12-31": 2.598, "2025-09-30": 2.675}
+    r = _fetch(rev, _extra={"Gross Profit": gp})
+    assert r["gm_delta"] is None and "gm_delta" in r["data_missing"], (r["gm_delta"], r["data_missing"])
+    gp = {"2026-06-30": NAN, "2026-03-31": 6.5, "2025-12-31": 4.8, "2025-09-30": 4.4, "2025-06-30": 4.0, "2025-03-31": 4.0}
+    r = _fetch(SIX, _extra={"Gross Profit": gp})
+    want = round(6.5 / 13.0 - 4.8 / 12.0, 4)
+    assert r["gm_delta"] is not None and math.isclose(r["gm_delta"], want, abs_tol=1e-4), (r["gm_delta"], want)
+    from score_engine import ScoreEngine
+    base = {"growth_curr": 0.5, "growth_prev": 0.3, "gross_margin": 0.4}
+    missing = []
+    a, _ = ScoreEngine({}).calculate_acceleration({**base, "gm_delta": None}, missing)
+    b, _ = ScoreEngine({}).calculate_acceleration({**base, "gm_delta": 0.0}, [])
+    assert a == b and "gm_delta" in missing, "a missing margin change adds no bonus and is named"
+    print("PASS: the margin change compares adjacent quarters only; otherwise it's missing and named")
+
+
 def test_radar_reads_the_same_revenue_row():
     import next_nvidia
     mock = _mock_ticker(_hist())
@@ -159,6 +181,7 @@ if __name__ == "__main__":
     test_six_quarters_measure_acceleration()
     test_operating_revenue_is_read_when_total_revenue_is_gone()
     test_operating_revenue_that_is_not_total_revenue_is_replaced()
+    test_margin_change_compares_adjacent_quarters_only()
     test_radar_reads_the_same_revenue_row()
     test_growth_history_persists_and_fills_unmeasured_acceleration()
     print("\nAll revenue-growth tests passed.")
