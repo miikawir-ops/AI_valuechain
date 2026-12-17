@@ -314,9 +314,11 @@ def stage_score(market_data: dict, macro_data: dict, sessions: list) -> dict:
         measured       = [t for t in layer_scores if t.get("fund_delta") is not None]
         best_by_delta  = max(measured, key=lambda x: x["fund_delta"]) if measured else {}
         top_fund_delta = best_by_delta.get("fund_delta") or 0
+        leader_floor   = None   # the company whose delta set the score to the floor, named on the card
         if top_fund_delta > 0.40 and weighted_score < 45:
             old_score = weighted_score
             weighted_score = max(weighted_score, 45.0)
+            leader_floor = best_by_delta.get("ticker")
             log.info(f"  ↑ Bottleneck leader boost: {best_by_delta.get('ticker','?')} "
                      f"delta={top_fund_delta:.2f} → floor 45 (was {old_score:.1f})")
  
@@ -359,6 +361,7 @@ def stage_score(market_data: dict, macro_data: dict, sessions: list) -> dict:
             "layer_id":    layer_id,
             "weighted_score": weighted_score,
             "layer_color":    layer_color,
+            "leader_floor":   leader_floor,
         }
  
         log.info(

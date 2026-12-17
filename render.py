@@ -489,6 +489,7 @@ def _chain_js_data(scored_data: dict, market_data: dict, yesterday: dict, sessio
             "deep_dive":      LAYER_DEEP_DIVE_URLS.get(layer_id),
             "earnings":       _upcoming_earnings(market_data.get(layer_id), session_date),
             "unmeasured":     _unmeasured_acceleration(all_scores),
+            "floor":          layer_result.get("leader_floor"),
             "price_div":      [t.get("ticker") for t in all_scores if (t.get("divergence") or {}).get("flag")],
         })
  
@@ -1925,6 +1926,7 @@ function buildChain() {{
         ${{l.tickers.slice(0,3).map(t => `<span class="rating-badge rating-${{t.rating}}" style="font-size:9px;padding:1px 4px" title="${{t.sym}}: ${{t.delta_band==='unmeasured'?'B by default: acceleration not measured':t.rating==='A'?'A: accelerating more than 20 pp, as an Orange/Red company':t.rating==='C'?'C: hype flag, or YoY down more than 5 pp':'B: neither A nor C'}}">${{t.sym}} ${{t.rating}}</span>`).join("")}}
       </div>
       <div class="lyr-flags">
+      ${{l.floor ? `<div class="lyr-meta">Score set by the leader floor (${{l.floor}}).</div>` : ""}}
       ${{l.unmeasured ? `<div class="lyr-meta">Acceleration not measured: ${{l.unmeasured.syms.join(", ")}} (${{Math.round(l.unmeasured.share * 100)}}% of layer)</div>` : ""}}
       ${{l.price_div && l.price_div.length ? `<div class="lyr-meta" style="color:#3C3489">Price down sharply while revenue accelerates: ${{l.price_div.join(", ")}}</div>` : ""}}
       ${{l.divergence ? `<div class="div-flag" tabindex="0">⚡ Narrative ahead of fundamentals

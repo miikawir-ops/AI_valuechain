@@ -3,7 +3,8 @@ test_confirmation.py — an unconfirmed reading doesn't turn a layer Orange, Red
 or Blue the same day: it keeps the colour the card showed last, until a
 confirmed branch moves it. Red above 80 still moves at once, and a move into
 the Green band isn't held (Green has no confirmed branch). Ported from
-RayDar-DataCenter (ledger R102 D).
+RayDar-DataCenter (ledger R102 D). Also: the card says when the leader floor
+set the layer's score (RayDar-DataCenter 67de1a3).
 
 Root cause this guards against: _confirmed_color's last line returned today's
 raw colour for any unconfirmed score of 45 or more or below 25, so one day's
@@ -19,6 +20,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import main
+import render
 from score_engine import METHOD_VERSION as M
 
 D = datetime.date.fromisoformat
@@ -58,9 +60,30 @@ def test_designed_moves_still_happen():
     print("PASS: confirmed moves, Red above 80, moves into Green and the first sessions are unchanged")
 
 
+def _stage(deltas):
+    """stage_score for one layer; deltas: {ticker: (score, fund_delta)}."""
+    def score(self, lid, t):
+        s, d = deltas[t["ticker"]]
+        return {"score": s, "color": "Green", "fund_delta": d, "status": "", "is_hype": False}
+    with patch("score_engine.ScoreEngine.process_sector", score), patch("main._confirmed_color", side_effect=lambda s, c, *a: (c, "")):
+        return main.stage_score({"infra": [{"ticker": t, "market_cap": 1e9} for t in deltas]}, {}, SESSIONS)
+
+
+def test_the_card_names_the_leader_floor():
+    floor = _stage({"SMCI": (54.9, 2.04), "CSCO": (30.0, 0.07)})
+    assert floor["infra"]["weighted_score"] == 45.0 and floor["infra"]["leader_floor"] == "SMCI", floor["infra"].get("leader_floor")
+    above = _stage({"SMCI": (70.0, 2.04), "CSCO": (40.0, 0.07)})
+    assert above["infra"]["weighted_score"] == 55.0 and above["infra"]["leader_floor"] is None, "the floor didn't set this score"
+    js = json.loads(render._chain_js_data(floor, {}, {}, SESSIONS[-1]))
+    assert js[0]["floor"] == "SMCI", js[0].get("floor")
+    assert "Score set by the leader floor (${{l.floor}})." in open("render.py", encoding="utf-8").read()
+    print("PASS: the card says when the leader floor set the score, and names the company")
+
+
 if __name__ == "__main__":
     import logging
     logging.disable(logging.CRITICAL)
     test_unconfirmed_readings_keep_the_last_colour()
     test_designed_moves_still_happen()
+    test_the_card_names_the_leader_floor()
     print("\nAll confirmation tests passed.")
