@@ -138,6 +138,8 @@ def _confirmed_color(
       CONFIRMED ORANGE — today >= 45 AND 2+ of last 3 days also >= 40
       CONFIRMED BLUE — today < 25 AND 2+ of last 3 days also < 30
       DEFAULT GREEN — if today's signal can't be confirmed by history
+      KEPT — an unconfirmed score outside the Green band keeps the colour the
+              card showed last (RayDar-DataCenter R102 D, 2026-12-17)
  
     When history is unavailable (first runs), falls back to today_color directly
     so the dashboard still works from day 1.
@@ -194,13 +196,20 @@ def _confirmed_color(
                      f"prev dominant={dominant})")
             return dominant, f"Holding {dominant} — borderline score, prev 3d dominant"
  
-    # Fall through to today's raw color
+    # An unconfirmed reading doesn't turn a layer Orange, Red or Blue the same
+    # day: it keeps the colour the card showed last, until a confirmed branch
+    # above moves it (Red above 80 still moves at once). A move into the Green
+    # band isn't held: Green has no confirmed branch, so holding it would keep
+    # a layer off Green indefinitely.
+    shown   = "Green" if 25 <= today_score < 45 else today_color
+    current = next((c for _, _, c in reversed(stored) if c), None)
+    if shown != "Green" and current and shown != current:
+        log.info(f"  {layer_id}: {today_color} unconfirmed → kept {current}")
+        return current, f"Kept {current} — today's score {today_score:.1f} isn't confirmed yet"
+
     note = f"Unconfirmed — score {today_score:.1f} not sustained in history"
-    log.info(f"  {layer_id}: {today_color} → Green (unconfirmed, fallback)")
-    # Default to Green when signal can't be confirmed either way
-    if 25 <= today_score < 45:
-        return "Green", note
-    return today_color, note
+    log.info(f"  {layer_id}: {today_color} → {shown} (unconfirmed, fallback)")
+    return shown, note
  
  
 def _layer_color_from_score(score: float, top_delta: float | None) -> tuple[str, str]:
