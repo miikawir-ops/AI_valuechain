@@ -124,7 +124,7 @@ def test_sections_render():
     assert ok == '<div class="gaps-ok">No data gaps this run · 1 of 1 measured</div>', ok
     bad = render._gaps_html({"x": best(None)}, {"x": [{"ticker": "A", "growth_curr": 0.2, "growth_quarter": "2026-03-31", "data_missing": ["growth_prev", "gross_margin"]}]}, datetime.date(2026, 10, 30))
     for want in ("A: acceleration not measured (no year-on-year figure for the previous quarter)",
-                 "A: latest quarter Mar 31, 2026, 213 days old", "A: missing gross_margin", "0 of 1 companies"):
+                 "A: latest quarter Mar 31, 2026, 213 days old", "A: gross margin not available", "0 of 1 companies"):
         assert want in bad, (want, bad)
     print("PASS: What changed chips (layer context, colour pills, icons, Show all, the rule in Details) and Data gaps (one line, or each gap named; 150 days)")
 

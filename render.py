@@ -880,6 +880,21 @@ def _change_chip(i) -> str:
             f'title="{esc(i["text"])}" aria-label="{esc(i["text"])}. Open the layer">{who} {what}</button>')
 
 
+# data_missing field -> what Data gaps says. growth_curr, growth_prev and
+# news_velocity have their own lines (acceleration, news feed).
+GAP_NAMES = {
+    "price":            "price not available",
+    "price_act":        "daily price change not measured",
+    "price_30d_return": "30-day return not measured",
+    "price_momentum":   "price momentum not measured",
+    "vol_spike":        "trading volume ratio not measured",
+    "gross_margin":     "gross margin not available",
+    "gm_delta":         "margin change not measured",
+    "analyst_upgrades": "analyst ratings not available",
+    "short_int_change": "short interest not available",
+}
+
+
 def _gaps_html(scored_data: dict, market_data: dict, session_date, fetch_issues: dict = None) -> str:
     """One consolidated list: companies whose fetch failed (outside their
     layer score), acceleration not measured, a quarter older than
@@ -910,7 +925,7 @@ def _gaps_html(scored_data: dict, market_data: dict, session_date, fetch_issues:
             if q and (today - datetime.date.fromisoformat(q)).days > DATA_GAP_DAYS:
                 rows.append(f"{sym}: latest quarter {_qdate(q)}, {(today - datetime.date.fromisoformat(q)).days} days old")
             if miss:
-                rows.append(f"{sym}: missing {', '.join(miss)}")
+                rows.append(f"{sym}: " + ", ".join(GAP_NAMES.get(m, m.replace("_", " ") + " not available") for m in miss))
     if not rows:
         return f'<div class="gaps-ok">No data gaps this run · {measured} of {total} measured</div>'
     return ('<div class="gaps-box"><div class="wc-head">Data gaps this run</div>'

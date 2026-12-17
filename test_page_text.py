@@ -101,10 +101,26 @@ def test_hedge_mark_chip_and_footer_link():
     print("PASS: hedge-marks chip for VST and CEG only; footer links LinkedIn")
 
 
+def test_data_gaps_use_readable_names():
+    """Data gaps showed raw field names ("AMZN: missing gm_delta")."""
+    import datetime
+    row = lambda *miss: render._gaps_html({"x": {"all_tickers": [{"ticker": "A", "fund_delta": 0.1}]}},
+                                          {"x": [{"ticker": "A", "data_missing": list(miss)}]}, datetime.date(2026, 12, 16))
+    assert "A: margin change not measured<" in row("gm_delta"), row("gm_delta")
+    assert "A: margin change not measured, short interest not available<" in row("gm_delta", "short_int_change")
+    src = open("fetch_market.py", encoding="utf-8").read()
+    for name in set(re.findall(r'data_missing\.append\("(\w+)"\)', src)):
+        assert name in render.GAP_NAMES or name in ("growth_curr", "growth_prev", "news_velocity"), f"no readable name for {name}"
+        assert "_" not in re.sub("<[^>]*>", "", row(name)), f"raw field name on the page: {row(name)}"
+    assert "some new field not available" in row("some_new_field"), "an unlisted field still reads as words"
+    print("PASS: Data gaps names every field the fetch can miss in plain words")
+
+
 if __name__ == "__main__":
     import logging
     logging.disable(logging.CRITICAL)
     test_hedge_mark_chip_and_footer_link()
+    test_data_gaps_use_readable_names()
     test_layer_card_says_revenue_acceleration_not_momentum()
     test_b_fallback_forecast_is_neutral_not_stable()
     test_a_and_upgrade_wording_use_the_company_colour()
