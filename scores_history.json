@@ -2496,12 +2496,12 @@
   {
     "date": "2026-12-16",
     "method": "2026-10-yoy-edgar",
-    "time": "18:05",
+    "time": "18:17",
     "action_ticker": "CEG",
     "action_price": null,
     "scores": {
       "energy": {
-        "score": 49.22,
+        "score": 48.94,
         "color": "Orange",
         "ratings": {
           "CEG": "A",
@@ -2512,7 +2512,7 @@
         }
       },
       "compute": {
-        "score": 48.5,
+        "score": 48.26,
         "color": "Orange",
         "ratings": {
           "NVDA": "B",
@@ -2547,7 +2547,7 @@
         }
       },
       "cloud": {
-        "score": 36.78,
+        "score": 37.03,
         "color": "Green",
         "ratings": {
           "MSFT": "B",
