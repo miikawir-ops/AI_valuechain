@@ -27,12 +27,16 @@ MIN_SCORE_MOVE = 2.0
 
 
 def _by_session(path: str) -> dict:
-    out = {}
+    """{session: its last valid run}; errata runs are skipped, so a session
+    with no valid run is never compared with."""
+    import errata
+    bad, out = errata.run_ids(), {}
     with open(path, encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 rec = json.loads(line)
-                out[rec["session"]] = rec          # the session's last run wins
+                if rec.get("run_utc") not in bad:
+                    out[rec["session"]] = rec      # the session's last run wins
     return out
 
 

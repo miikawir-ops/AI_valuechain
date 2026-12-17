@@ -221,6 +221,15 @@ def load_scores_history() -> list:
         return []
  
  
+def valid_scores_history() -> list:
+    """The stored history without sessions whose runs are all errata: what
+    the page compares with and draws. save_scores_history works on the full
+    list, so those entries stay in the file."""
+    import errata
+    excluded = errata.missing_sessions()
+    return [e for e in load_scores_history() if e.get("date") not in excluded]
+
+
 def _date_key(session_date) -> str:
     """Format a date-like value as the "YYYY-MM-DD" key used throughout
     scores_history.json, keyed by trading session — not the UTC run date."""
@@ -284,8 +293,9 @@ def get_yesterday_scores(scored_data: dict, session_date) -> tuple:
     """Returns (date, {layer_id: {score, color}}) for the most recent session
     stored before this one, or (None, {}). The card labels the score delta
     with that date — the session being compared against, not the current
-    one (ported from RayDar-DataCenter, ledger R42)."""
-    history = load_scores_history()
+    one (ported from RayDar-DataCenter, ledger R42). Errata sessions are
+    skipped: the last valid session is the baseline."""
+    history = valid_scores_history()
     session_key = _date_key(session_date)
     prev = [e for e in history if e.get("date") and e["date"] < session_key]
     if not prev:
@@ -534,6 +544,8 @@ def _analysis_sections(analysis: str):
 # ── JS data builders ──────────────────────────────────────────────────────────
  
 def _history_js_data(history: list, scored_data: dict) -> str:
+    import errata
+    excluded  = errata.missing_sessions()
     layer_ids = list(scored_data.keys())
     date_map  = {e["date"]: e.get("scores", {}) for e in history}
     old_dates = [e["date"] for e in history if e.get("date") and e.get("method") != METHOD_VERSION]
@@ -549,6 +561,7 @@ def _history_js_data(history: list, scored_data: dict) -> str:
             "short": d.strftime("%d"),
             "layers": {},
             "method_boundary": d_str == boundary,
+            "excluded": excluded.get(d_str),   # errata session: a gap, with the reason
         }
         scores = date_map.get(d_str, {})
         for lid in layer_ids:
@@ -944,7 +957,7 @@ def generate_dashboard(scored_data: dict, analysis: str, macro_data: dict, sessi
     save_scores_history(scored_data, session_date, action_ticker)
 
     prev_date, yesterday = get_yesterday_scores(scored_data, session_date)
-    full_history = load_scores_history()
+    full_history = valid_scores_history()
     # No comparison across methods: if the previous stored session was scored
     # under another method, no "was Red" badges, score deltas or rating arrows.
     by_date      = {e.get("date"): e for e in full_history}
@@ -2073,7 +2086,7 @@ function buildHeat() {{
   }});
  
   const displaySlice = days === 7
-    ? slice.filter(day => HISTORY.layer_ids.some(lid => day.layers[lid] && day.layers[lid] !== "none"))
+    ? slice.filter(day => day.excluded || HISTORY.layer_ids.some(lid => day.layers[lid] && day.layers[lid] !== "none"))
     : slice;
  
   if (days === 7 && displaySlice.length !== slice.length) {{
@@ -2105,7 +2118,7 @@ function buildHeat() {{
         cell.title = `${{l.n1}} · ${{day.label}} · ${{realColor}}`;
       }} else {{
         displayColor = "#EDEAE0";
-        cell.title = `${{l.n1}} · ${{day.label}} · no data`;
+        cell.title = `${{l.n1}} · ${{day.label}} · ${{day.excluded ? "excluded: " + day.excluded : "no data"}}`;
       }}
       if (day.method_boundary) {{
         cell.style.borderRight = "2px dashed #888780";

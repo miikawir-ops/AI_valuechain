@@ -57,7 +57,10 @@ def _episodes(runs: list) -> list:
 
 
 def current_method_runs(detail_path: str) -> list:
-    """[(session, ticker, stored_close)] from scores_detail.jsonl, in run order."""
+    """[(session, ticker, stored_close)] from scores_detail.jsonl, in run
+    order, without errata runs: their "no company qualifies" ends no pick."""
+    import errata
+    bad = errata.run_ids()
     p = Path(detail_path)
     if not p.exists():
         return []
@@ -66,6 +69,8 @@ def current_method_runs(detail_path: str) -> list:
         try:
             d = json.loads(line)
         except ValueError:
+            continue
+        if d.get("run_utc") in bad:
             continue
         sig = d.get("signal") or {}
         # Under a signal rule, no ticker means no company qualified: that ends

@@ -78,9 +78,11 @@ def _confirmation_window(layer_id: str, sessions: list, current) -> tuple[list, 
     """
     Returns (stored, missing) for the CONFIRM_WINDOW sessions before
     `current`: stored is [(session, score, color)], oldest first; missing is
-    [session] for window sessions with no score stored for this layer —
-    skipped and named, never read as 0.
+    [session] for window sessions with no score stored for this layer, or
+    whose runs are all errata (errata.missing_sessions) — skipped and named,
+    never read as 0.
     """
+    import errata
     p = Path(SCORES_HISTORY_FILE)
     try:
         history = json.loads(p.read_text()) if p.exists() else []
@@ -93,8 +95,12 @@ def _confirmation_window(layer_id: str, sessions: list, current) -> tuple[list, 
     dates   = sorted(e.get("date") for e in history if e.get("date"))
     first   = datetime.date.fromisoformat(dates[0]) if dates else None
     by_date = {e.get("date"): e for e in history}
+    excluded = errata.missing_sessions()
     stored, missing = [], []
     for s in window:
+        if _date_key(s) in excluded:
+            missing.append(s)
+            continue
         entry = by_date.get(_date_key(s)) or {}
         if entry and entry.get("method") != METHOD_VERSION:
             continue   # scored under an older method: not comparable history
