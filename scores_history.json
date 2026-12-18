@@ -3186,12 +3186,12 @@
   {
     "date": "2026-12-17",
     "method": "2026-10-yoy-edgar",
-    "time": "21:42",
+    "time": "11:55",
     "action_ticker": "CEG",
     "action_price": null,
     "scores": {
       "energy": {
-        "score": 48.57,
+        "score": 48.72,
         "color": "Orange",
         "ratings": {
           "CEG": "A",
@@ -3202,7 +3202,7 @@
         }
       },
       "compute": {
-        "score": 47.9,
+        "score": 48.87,
         "color": "Orange",
         "ratings": {
           "NVDA": "B",
@@ -3215,17 +3215,17 @@
         }
       },
       "memory": {
-        "score": 58.31,
-        "color": "Orange",
+        "score": 38.04,
+        "color": "Green",
         "ratings": {
-          "MU": "A",
+          "MU": "C",
           "WDC": "B",
           "AMAT": "A",
           "LRCX": "A"
         }
       },
       "infra": {
-        "score": 45.0,
+        "score": 45.33,
         "color": "Orange",
         "ratings": {
           "VRT": "A",
@@ -3237,7 +3237,7 @@
         }
       },
       "cloud": {
-        "score": 36.06,
+        "score": 35.46,
         "color": "Green",
         "ratings": {
           "MSFT": "B",
@@ -3247,7 +3247,7 @@
         }
       },
       "software": {
-        "score": 38.95,
+        "score": 39.62,
         "color": "Green",
         "ratings": {
           "PLTR": "B",
@@ -3258,7 +3258,7 @@
         }
       },
       "security": {
-        "score": 38.52,
+        "score": 37.17,
         "color": "Green",
         "ratings": {
           "CRWD": "B",
