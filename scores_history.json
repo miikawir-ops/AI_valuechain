@@ -3616,12 +3616,12 @@
   {
     "date": "2026-12-24",
     "method": "2026-10-yoy-edgar",
-    "time": "22:25",
+    "time": "12:59",
     "action_ticker": "VST",
     "action_price": null,
     "scores": {
       "energy": {
-        "score": 52.43,
+        "score": 52.25,
         "color": "Orange",
         "ratings": {
           "CEG": "A",
@@ -3632,7 +3632,7 @@
         }
       },
       "compute": {
-        "score": 48.92,
+        "score": 47.75,
         "color": "Orange",
         "ratings": {
           "NVDA": "B",
@@ -3645,7 +3645,7 @@
         }
       },
       "memory": {
-        "score": 39.15,
+        "score": 39.5,
         "color": "Orange",
         "ratings": {
           "MU": "C",
@@ -3655,7 +3655,7 @@
         }
       },
       "infra": {
-        "score": 45.85,
+        "score": 45.42,
         "color": "Orange",
         "ratings": {
           "VRT": "A",
@@ -3667,7 +3667,7 @@
         }
       },
       "cloud": {
-        "score": 36.41,
+        "score": 38.62,
         "color": "Green",
         "ratings": {
           "MSFT": "B",
@@ -3677,7 +3677,7 @@
         }
       },
       "software": {
-        "score": 39.98,
+        "score": 39.05,
         "color": "Green",
         "ratings": {
           "PLTR": "B",
@@ -3688,7 +3688,7 @@
         }
       },
       "security": {
-        "score": 43.69,
+        "score": 42.99,
         "color": "Green",
         "ratings": {
           "CRWD": "B",
